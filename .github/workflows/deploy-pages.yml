@@ -31,6 +31,8 @@ jobs:
           test -f dist/wuxi-university-sandbox.html
           cp dist/wuxi-university-sandbox.html _site/index.html
           cp deploy/pages/404.html _site/404.html
+          cp deploy/pages/favicon.ico _site/favicon.ico
+          cp deploy/pages/apple-touch-icon.png _site/apple-touch-icon.png
           # GitHub Pages 默认经过 Jekyll 处理；用 .nojekyll 跳过
           touch _site/.nojekyll
 
