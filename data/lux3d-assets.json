@@ -1,0 +1,106 @@
+[
+  {
+    "asset": "activity-deck",
+    "credits": 10,
+    "used": true
+  },
+  {
+    "asset": "admin-entry",
+    "credits": 10,
+    "used": true
+  },
+  {
+    "asset": "arena-roof",
+    "credits": 10,
+    "used": false,
+    "reason": "改为程序化弧边看台罩棚"
+  },
+  {
+    "asset": "dorm",
+    "credits": 1,
+    "used": false,
+    "reason": "以程序化立面或校名墙替换，保留历史费用记录"
+  },
+  {
+    "asset": "east-entry",
+    "credits": 10,
+    "used": true
+  },
+  {
+    "asset": "hall",
+    "credits": 1,
+    "used": false,
+    "reason": "v4 以同址 Blender 构件替换，原模型保留"
+  },
+  {
+    "asset": "library-roof",
+    "credits": 10,
+    "used": false,
+    "reason": "v4 以同址 Blender 构件替换，原模型保留"
+  },
+  {
+    "asset": "north-screen",
+    "credits": 10,
+    "used": true
+  },
+  {
+    "asset": "pavilion",
+    "credits": 10,
+    "used": true
+  },
+  {
+    "asset": "residence",
+    "credits": 1,
+    "used": false,
+    "reason": "以程序化立面或校名墙替换，保留历史费用记录"
+  },
+  {
+    "asset": "science-entry",
+    "credits": 10,
+    "used": true
+  },
+  {
+    "asset": "sports-hall",
+    "credits": 1,
+    "used": false
+  },
+  {
+    "asset": "stone",
+    "credits": 1,
+    "used": false,
+    "reason": "以程序化立面或校名墙替换，保留历史费用记录"
+  },
+  {
+    "asset": "street-wing",
+    "credits": 1,
+    "used": false,
+    "reason": "以程序化立面或校名墙替换，保留历史费用记录"
+  },
+  {
+    "asset": "teaching",
+    "credits": 1,
+    "used": false,
+    "reason": "以程序化立面或校名墙替换，保留历史费用记录"
+  },
+  {
+    "asset": "west-link",
+    "credits": 10,
+    "used": true
+  },
+  {
+    "asset": "minghu-swan",
+    "credits": 10,
+    "used": true,
+    "region": "cn",
+    "taskId": "12046374",
+    "revision": "v4"
+  },
+  {
+    "asset": "hall-monument",
+    "credits": 1,
+    "used": true,
+    "region": "cn",
+    "taskId": "12046525",
+    "revision": "v4"
+  }
+]

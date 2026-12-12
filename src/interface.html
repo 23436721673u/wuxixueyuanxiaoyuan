@@ -1,0 +1,125 @@
+<style>
+:root{--sand:#fbfaf4;--spruce:#214a41;--rule:#d7dcd1}
+.identity,.map-tools{position:absolute;z-index:21}
+.identity{left:24px;top:22px;color:#24483d;pointer-events:none}
+.identity small{font:600 10px/1.5 'Segoe UI',sans-serif;letter-spacing:.18em}
+.identity h1{font:650 27px/1.25 'Microsoft YaHei',sans-serif;letter-spacing:.09em;margin:3px 0}
+.topbar{left:auto;right:22px;top:24px;width:min(430px,51vw)}
+.map-tools{top:106px;left:24px;display:flex;gap:6px}
+.map-tools button{border:1px solid var(--rule);background:var(--sand);color:var(--spruce);font:600 13px 'Microsoft YaHei',sans-serif;padding:9px 13px;border-radius:9px;cursor:pointer}
+.landmark-select{position:absolute;z-index:21;top:153px;left:24px;display:flex;align-items:center;gap:8px;color:var(--spruce);font:600 12px 'Microsoft YaHei',sans-serif}
+.landmark-select select{font:inherit;border-radius:8px;padding:6px;background:var(--sand);border:1px solid var(--rule);color:var(--spruce)}
+.isolating .labels,.isolating .sheet,.hide-labels .labels{visibility:hidden}.night .landmark-select{color:#ecf2eb}
+@media(max-width:700px){.landmark-select{top:auto;bottom:62px;left:12px}.sheet.show{z-index:26}.map-tools{gap:2px}}
+.night .identity,.night .credit{color:#ecf2eb}.night .map-tools button{background:#263d41;color:#f4f1e5;border-color:#607370}
+.map-label{font-size:10px!important;box-shadow:none!important;border:1px solid #ffffff45}
+.map-label.lab-teach{background:#275d50eb}.map-label.lab-dorm{background:#866d51de}.map-label.lab-public{background:#3c6975e8}
+.chip.on{background:#275849}.credit{position:absolute;right:18px;bottom:60px;color:#45574d;font:10px 'Segoe UI',sans-serif;pointer-events:none}
+@media(max-width:700px){.identity{top:12px;left:12px}.identity h1{font-size:20px}.identity small{font-size:8px}.topbar{top:72px;left:10px;right:10px;width:auto}.map-tools{top:21px;right:10px;left:auto}.map-tools button{font-size:11px;padding:7px}.results,.listpanel{top:123px}.credit{bottom:60px}}
+</style>
+<style>
+.studio-controls{position:absolute;z-index:21;top:198px;left:24px;display:flex;align-items:flex-start;gap:5px;font:600 12px 'Microsoft YaHei',sans-serif;color:#27453d}
+.studio-controls button,.studio-controls summary,.flight-pad button,.place-card button{background:#faf9f1ed;border:1px solid #cbd4c8;padding:8px 11px;border-radius:8px;color:#27453d;cursor:pointer;font:inherit}
+.studio-controls details[open]{background:#faf9f1f5;border-radius:8px;box-shadow:0 3px 15px #18362922}
+.studio-controls details label{display:block;padding:5px 12px}.studio-controls summary{list-style:none}
+.flight-pad{position:absolute;z-index:24;bottom:62px;left:20px;display:flex;gap:3px}.flight-pad[hidden],.place-card[hidden]{display:none}
+.place-card{position:absolute;z-index:23;right:24px;top:89px;width:min(265px,70vw);background:#fafaf2f5;border-left:3px solid #477569;border-radius:6px;padding:12px 36px 12px 15px;color:#234237;box-shadow:0 4px 22px #12251925;font:13px/1.55 'Microsoft YaHei',sans-serif}
+.place-card strong{font-size:17px}.place-card p{margin:3px 0 0}.place-card button{position:absolute;right:7px;top:8px;padding:2px 7px}
+.map-label{font-size:11px!important}.credit{background:#f6f7efc7;padding:2px 5px;border-radius:4px}.night .credit{color:#45574d}
+@media(max-width:700px){.studio-controls{top:126px;left:12px}.place-card{top:auto;bottom:112px;right:12px}.flight-pad{bottom:103px}.landmark-select{background:#f7f7efdf;border-radius:7px;padding:3px}.flight-pad button{padding:8px}.map-tools{max-width:60vw}}
+</style>
+<div class="identity"><small>WUXI UNIVERSITY</small><h1>无锡学院</h1><small>三维校园沙盘</small></div>
+<nav class="map-tools" aria-label="沙盘工具"><button id="light-cycle" aria-pressed="false">☾ 切换夜景</button><button id="labels-switch" aria-pressed="true">楼名</button></nav>
+<label class="landmark-select"><span>视角</span><select id="landmark-view" aria-label="视角"><option value="all">全校鸟瞰</option><option value="滨江大礼堂">滨江大礼堂</option><option value="gate">南门校名石</option><option value="lake">明湖水岸</option><option value="图书馆">图书馆</option></select></label>
+<section class="studio-controls"><button id="walk-now" aria-pressed="false">地面行走</button><select id="nav-mode" aria-label="漫游模式"><option value="orbit">轨道观察</option><option value="walk">地面步行</option><option value="fly">自由飞行</option></select><output id="fly-speed" hidden>1×</output><details><summary>显示 ▾</summary><label>画质 <select id="render-quality"><option value="smooth">流畅</option><option value="detail">精细</option></select></label><label><input type="checkbox" id="collision" checked> 建筑防穿模</label><label><input id="layer-roads" type="checkbox" checked> 道路</label><label><input id="layer-trees" type="checkbox" checked> 绿化</label><label><input id="layer-outline" type="checkbox"> 建筑轮廓</label><label><input id="layer-aerial" type="checkbox"> 卫星影像</label><small style="display:block;padding:6px 12px">东南地块 · 科教与协同创新组团</small></details></section>
+<div id="move-help" aria-live="polite">点楼近看 · 拖动环绕 · 滚轮缩放 · 右键平移</div>
+<style>#move-help{position:absolute;bottom:56px;left:18px;pointer-events:none;color:#254b40;background:#f7f8efdf;border-radius:5px;padding:4px 8px;font:12px/1.4 "Microsoft YaHei",sans-serif;z-index:8}.flight-pad:not([hidden]){bottom:84px}#nav-mode{max-width:120px;border:0;border-radius:6px;background:#f6f5eb;color:#285347;padding:5px;font:inherit}#fly-speed{font-size:12px}#render-quality{font:inherit;color:inherit}@media(max-width:700px){#move-help{bottom:91px;font-size:10px}.flight-pad:not([hidden]){bottom:115px}}</style>
+<aside class="flight-pad" id="flight-pad" hidden aria-label="飞行移动，WASD 移动，QE 升降"><button data-key="KeyW">前</button><button data-key="KeyS">后</button><button data-key="KeyA">左</button><button data-key="KeyD">右</button><button data-key="KeyE">升</button><button data-key="KeyQ">降</button></aside>
+<aside class="place-card" id="place-card" hidden><button id="close-card" aria-label="关闭地标介绍">×</button><strong id="place-title"></strong><p id="place-description"></p><button id="orbit-place" style="position:static;margin-top:6px" aria-pressed="false">环绕观察</button> <button id="isolate-place" style="position:static" hidden>只看此楼</button></aside>
+<small class="credit">© OpenStreetMap contributors · 影像 Esri</small>
+<script>
+document.getElementById('labels-switch').onclick=event=>{
+  const hidden=document.documentElement.classList.toggle('hide-labels');
+  event.currentTarget.setAttribute('aria-pressed',String(!hidden));
+};
+</script>
+
+<style>html[data-theme=night] .studio-controls :is(button,summary,select),html[data-theme=night] #landmark-view,html[data-theme=night] .place-card,html[data-theme=night] #move-help,html[data-theme=night] .flight-pad button{background:rgba(14,24,39,.91);color:#ece9e2;border-color:#62708580}html[data-theme=night] .studio-controls details[open]{background:#172538;color:#ede9db}html[data-theme=night] #fly-speed{color:#f6dcaa}</style>
+<style>@media(max-width:700px){.studio-controls{max-width:calc(100vw - 24px);flex-wrap:wrap}.studio-controls button,.studio-controls summary{padding:6px 8px}}</style>
+
+<style>
+html.opening body{background:black}.opening body>*:not(#overture){visibility:hidden!important}.opening #root canvas{visibility:visible!important}
+#replay-opening,#overture button{cursor:pointer;color:#fff4dc;background:#05112699;border:1px solid #f7d49b75}
+#replay-opening{position:fixed;left:172px;top:24px;z-index:31;border-radius:50%;width:32px;height:32px;font:21px Georgia}
+#overture{position:fixed;inset:0;background:#000;overflow:hidden;z-index:99999;color:white;text-align:center;touch-action:manipulation;cursor:pointer;user-select:none}
+#overture [hidden]{display:none!important}
+#overture .o-sky,#overture canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.o-sky{background:radial-gradient(ellipse at 50% 52%,#142d49 0%,#081934 40%,#010612 90%)}
+.o-sky i{position:absolute;left:12%;top:50%;width:76%;height:1px;background:linear-gradient(90deg,#dabc8000,#ffd894 12%,#fff3cf,#ffd894 88%,#dabc8000);box-shadow:0 0 10px #ffc37a55}
+.o-sky i:before,.o-sky i:after{content:"";position:absolute;left:0;top:0;height:3vmin;width:1px;background:#ffdb99}
+.o-sky i:after{left:auto;right:0}.o-sky i:last-child:before,.o-sky i:last-child:after{top:auto;bottom:0}
+.o-copy{position:absolute;top:46%;left:50%;transform:translate(-50%,-50%);width:100%;white-space:nowrap;isolation:isolate}
+.o-copy:before{content:"";position:absolute;inset:-16vh 0 -24vh;background:radial-gradient(ellipse,#000e22b8,transparent 69%);z-index:-1}
+.o-title{font:normal min(8.2vw,12vh,102px)/1.28 "Songti SC","STSong","SimSun",serif;letter-spacing:.35em;padding-left:.35em}
+.o-title b{font-weight:400;display:inline-block;color:transparent;background:linear-gradient(110deg,white 36%,#ffc37a 48%,#fff2c9 51%,white 64%) 100% 0/350% 100%;background-clip:text;-webkit-background-clip:text;text-shadow:0 0 34px #ffc37a47,0 0 6px #ffffff47}
+.o-sub{font:clamp(9px,1.15vw,16px) Georgia,serif;letter-spacing:min(.31em,.58vw);margin-top:2.3vh;color:#ffedce;text-shadow:0 1px 6px #03122b}
+#overture #o-enter,.o-meter{position:absolute;top:calc(100% + 8vh);left:calc(50% - 88px);width:176px}
+#overture #o-enter{font:16px/44px SimSun,serif;letter-spacing:.44em;padding-left:.44em;border-radius:2px;animation:o-breathe 3s ease-in-out infinite alternate}
+@keyframes o-breathe{to{box-shadow:0 0 22px #ffc37a44,inset 0 0 14px #ffc37a22;border-color:#f8d7a2}}
+.o-meter{height:1px;background:#ffffff33;opacity:0}.o-meter i{display:block;background:#ffda9f;height:100%;transform-origin:left}.o-meter output{font:12px Georgia;color:#ffda9f;line-height:36px}
+#overture #o-skip{position:absolute;right:2vw;bottom:3vh;padding:15px;background:none;border:0;font:14px SimSun,serif}
+@media(max-width:700px){#replay-opening{left:111px;top:13px}.o-title{font-size:12vw}.o-sub{letter-spacing:.14em}}
+</style>
+<button id="replay-opening" title="重播开场" aria-label="重播开场">↺</button>
+<style>
+.flight-pad button{touch-action:none;user-select:none;-webkit-touch-callout:none}
+@media(max-width:760px),(max-height:510px) and (pointer:coarse){
+  :root{--edge:max(10px,env(safe-area-inset-left),env(safe-area-inset-right));--top:max(9px,env(safe-area-inset-top));--base:calc(8px + env(safe-area-inset-bottom))}
+  .identity{left:var(--edge);top:var(--top);height:42px;display:flex;align-items:center}
+  .identity small,#move-help,#walk-now,.landmark-select span,#fly-speed{display:none}
+  .identity h1{font-size:19px;letter-spacing:.04em;margin:0}
+  #replay-opening{left:calc(var(--edge) + 84px);top:var(--top);width:40px;height:40px}
+  .map-tools{top:var(--top);right:var(--edge);left:auto;gap:5px}
+  .map-tools button{min-height:42px;padding:0 10px;font-size:13px}
+  .topbar{left:var(--edge);right:var(--edge);width:auto;top:calc(var(--top) + 49px);z-index:35;gap:6px}
+  .search{min-width:0;padding:0 10px;height:44px}.search input{font-size:16px;width:0}
+  .iconbtn{height:44px;width:44px}
+  .results,.listpanel{top:calc(var(--top) + 99px);right:var(--edge);left:var(--edge);width:auto;z-index:34;max-height:calc(100dvh - var(--top) - var(--base) - 110px)}
+  .results{overflow-y:auto}.listpanel{bottom:var(--base)}
+  #labels-switch[aria-pressed=true]{box-shadow:inset 0 -3px #68bfad}
+  .studio-controls:has(details[open]){z-index:33}
+  .labels{clip-path:inset(calc(var(--top) + 94px) 0 calc(var(--base) + 90px))}
+  .filterbar{bottom:calc(var(--base) + 51px);padding:0 var(--edge);gap:6px}
+  .chip{min-height:36px}
+  .landmark-select,.studio-controls{top:auto;bottom:var(--base);padding:0;background:none;height:44px}
+  .landmark-select{left:var(--edge);right:calc(var(--edge) + 183px);width:auto}
+  .studio-controls{left:auto;right:var(--edge);flex-wrap:nowrap;gap:6px;width:177px}
+  #landmark-view,#nav-mode,.studio-controls summary{height:44px;box-sizing:border-box;font-size:13px;border-radius:10px;padding:0 7px;border:1px solid #879d9559}
+  #landmark-view{min-width:0;width:100%;text-overflow:ellipsis}
+  #nav-mode{width:103px}
+  .studio-controls summary{display:grid;place-items:center;width:68px;white-space:nowrap}
+  .studio-controls details[open]{position:absolute;right:0;bottom:0;width:min(230px,85vw);max-height:calc(100dvh - var(--base) - var(--top) - 105px);overflow:auto;z-index:4}
+  .studio-controls details[open] summary{width:100%;position:sticky;top:0}
+  .studio-controls details label{min-height:42px;display:flex;align-items:center;gap:9px;box-sizing:border-box;font-size:14px}
+  .studio-controls input{width:18px;height:18px}
+  .credit{bottom:calc(var(--base) + 92px);right:var(--edge);font-size:9px}
+  .place-card{left:var(--edge);right:var(--edge);bottom:calc(var(--base) + 95px);top:auto;width:auto;max-height:40dvh;overflow:auto;padding:10px 44px 10px 13px}
+  .place-card button{min-height:40px;min-width:40px}
+  .flight-pad:not([hidden]){bottom:calc(var(--base) + 96px);left:var(--edge);gap:5px}
+  .flight-pad button{width:44px;height:46px;padding:0}
+  .sheet.show{max-height:54dvh;overflow:auto;z-index:36}
+  body:has(.studio-controls details[open]) :is(.place-card,.flight-pad,.filterbar,.credit),
+  body:has(.flight-pad:not([hidden])) .credit,body:has(.place-card:not([hidden])) .credit{visibility:hidden}
+  #overture #o-skip{bottom:var(--base);right:var(--edge)}
+}
+@media(max-height:510px) and (orientation:landscape){
+  .identity{display:none}#replay-opening{left:var(--edge)}
+  .topbar{top:var(--top);left:calc(var(--edge) + 48px);right:calc(var(--edge) + 165px);max-width:440px}
+  .results,.listpanel{top:calc(var(--top) + 49px);max-height:calc(100dvh - var(--top) - var(--base) - 55px)}
+  .place-card{left:auto;max-width:40vw;bottom:calc(var(--base) + 52px);max-height:calc(100dvh - 130px)}
+  .filterbar{left:var(--edge);right:50%;padding:0}
+  .landmark-select{max-width:195px}
+  .credit{bottom:calc(var(--base) + 52px)}
+  .studio-controls details[open]{max-height:calc(100dvh - var(--base) - var(--top) - 52px)}
+}
+</style>

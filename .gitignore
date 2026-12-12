@@ -1,0 +1,11 @@
+node_modules/
+.build/
+__pycache__/
+*.zip
+*.blend1
+.env*
+wuxi_campus_ref*/
+assets/lux3d/
+assets/reference-previews/
+assets/finishes-source/
+review/

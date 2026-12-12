@@ -1,0 +1,20 @@
+{
+  "name": "01_campus_full_z18",
+  "zoom": 18,
+  "width": 2050,
+  "height": 2276,
+  "crs": "EPSG:3857 (WebMercator tiles cropped to WGS84 bbox)",
+  "bbox_wgs84": {
+    "lat_min": 31.5798,
+    "lat_max": 31.5902,
+    "lon_min": 120.46,
+    "lon_max": 120.471
+  },
+  "source": "Esri World Imagery",
+  "method": "WGS84 longitude and inverse WebMercator latitude, pixel-centre sampling",
+  "originLonLat": [
+    120.4655969763016,
+    31.585166489755455
+  ],
+  "notes": "直接投影，无控制点拟合；影像绝对定位误差未经独立测量。"
+}

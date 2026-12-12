@@ -1,0 +1,6 @@
+const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),{pathToFileURL}=require('url');
+(async()=>{const b=await chromium.launch({executablePath:process.env.CAMPUS_CHROMIUM,args:['--use-angle=d3d11','--ignore-gpu-blocklist']});try{
+const p=await b.newPage({offline:true,viewport:{width:1180,height:740}});await p.goto(pathToFileURL(path.resolve('dist/wuxi-university-sandbox.html')).href);await p.waitForFunction(()=>window.campusInspection);await p.evaluate(()=>campusInspection.ready);
+for(const [name,pos,target] of [['中轴',[76,26,425],[76,8,211]],['明湖',[230,37,62],[36,9,-52]],['鸟瞰',[230,610,692],[40,0,-5]]]){
+const data=await p.evaluate(async({pos,target})=>{const c=campusInspection;c.go('all',true);c.lighting('night');c.controls.autoRotate=false;c.controls.target.fromArray(target);c.camera.position.fromArray(pos);c.controls.update();await new Promise(r=>setTimeout(r,1250));(c.render||(()=>c.renderer.render(c.scene,c.camera)))();return c.renderer.domElement.toDataURL('image/jpeg',.94).split(',')[1];},{pos,target});fs.writeFileSync(path.join('review',name+'夜景-'+'调整后.jpg'),Buffer.from(data,'base64'));}
+}finally{await b.close();}})().catch(e=>{console.error(e);process.exitCode=1;});
