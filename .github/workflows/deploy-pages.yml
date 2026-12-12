@@ -1,0 +1,66 @@
+name: Deploy 3D Campus Sandbox to GitHub Pages
+
+# 每次 main 分支更新后自动重新部署，线上始终与仓库最新版本同步
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Assemble static site
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Assemble publish directory (runtime files only)
+        run: |
+          set -euo pipefail
+          mkdir -p _site
+          # 成品是已打包完成的 Three.js 单文件应用：直接发布，绝不重新构建
+          test -f dist/wuxi-university-sandbox.html
+          cp dist/wuxi-university-sandbox.html _site/index.html
+          cp deploy/pages/404.html _site/404.html
+          # GitHub Pages 默认经过 Jekyll 处理；用 .nojekyll 跳过
+          touch _site/.nojekyll
+
+          echo "===== published files ====="
+          find _site -type f -printf '%10s  %p\n'
+          echo "===== total size ====="
+          du -sh _site
+
+          # 发布内容自检：不得包含 Blender 源文件、原始素材或开发脚本
+          if find _site \( -name '*.blend' -o -name '*.py' -o -name '*.cjs' -o -name '*.mjs' -o -name '*.json' \) | grep -q .; then
+            echo "::error::Source or development files leaked into publish directory"
+            exit 1
+          fi
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
