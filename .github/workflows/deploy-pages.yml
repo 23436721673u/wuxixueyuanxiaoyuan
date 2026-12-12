@@ -47,6 +47,9 @@ jobs:
             exit 1
           fi
 
+      - name: Show building labels by default (all viewports)
+        run: python3 deploy/patch/force-labels-on.py _site/index.html
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
