@@ -3,7 +3,7 @@ const {chromium}=require('playwright');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
 const disabledAssets=new Set(require('../data/lux3d-assets.json').filter(asset=>!asset.used).map(asset=>asset.asset+'.glb'));
 (async()=>{
-  const browser=await chromium.launch({executablePath:process.env.CAMPUS_CHROMIUM||undefined,args:process.env.CAMPUS_GPU==='hardware'?['--use-angle=d3d11','--enable-webgl','--ignore-gpu-blocklist']:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+  const browser=await chromium.launch({executablePath:process.env.CAMPUS_CHROMIUM||undefined,args:process.env.CAMPUS_GPU==='hardware'?['--use-angle=d3d11','--enable-webgl','--ignore-gpu-blocklist','--force-high-performance-gpu']:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   const root=path.resolve(__dirname,'..'),out=path.join(root,'review');fs.mkdirSync(out,{recursive:true});
   try{
     const page=await browser.newPage({viewport:{width:1180,height:740},offline:true});
@@ -21,7 +21,21 @@ const disabledAssets=new Set(require('../data/lux3d-assets.json').filter(asset=>
     const initialPose=await pose();
     if(initialPose.mode!=='fly'||await page.locator('#nav-mode').inputValue()!=='fly'||await page.locator('#walk-now').count())throw Error('Default flight mode missing');
     const flight={default:initialPose.mode,pitches:[],vertical:{},clicks:[]};
-    const press=async(key,ms=370)=>{await page.keyboard.down(key);await page.waitForTimeout(ms);await page.keyboard.up(key);};
+    // The template caps each physics tick at 50 ms. A wall-clock delay on a
+    // slow GPU can end a key press before the camera even reaches the gate.
+    const simulate=ms=>page.evaluate(async ms=>{
+      let last=await new Promise(requestAnimationFrame);
+      const start=last;
+      while(ms>0){
+        const now=await new Promise(requestAnimationFrame);
+        if(now-start>30000)throw Error('Simulation stalled');
+        ms-=Math.min(50,now-last);last=now;
+      }
+    },ms);
+    const press=async(key,ms=370)=>{
+      await page.keyboard.down(key);
+      try{await simulate(ms);}finally{await page.keyboard.up(key);}
+    };
     const gap=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]));
     for(const pitch of [-1.29,1.29]){
       await page.evaluate(pitch=>{
@@ -357,13 +371,13 @@ const disabledAssets=new Set(require('../data/lux3d-assets.json').filter(asset=>
     await setApproach();await page.keyboard.press('2');
     await page.evaluate(async()=>{for(let i=0;i<4;i++)await new Promise(requestAnimationFrame);});
     if(await page.locator('#nav-mode').inputValue()!=='walk')throw Error('Walk shortcut failed');
-    await page.keyboard.down('Shift');await page.keyboard.down('w');await page.waitForTimeout(1050);await page.keyboard.up('w');await page.keyboard.up('Shift');
+    await page.keyboard.down('Shift');await press('w',1050);await page.keyboard.up('Shift');
     const blocked=await position(),clearance=(blocked[0]-x)*Math.sin(a)+(blocked[2]-z)*Math.cos(a);
     if(clearance<2.35||clearance>3.2)throw Error('Gate collision failed: '+clearance);
     await page.keyboard.press('Space');await page.waitForFunction(()=>campusInspection.camera.position.y>2.42,null,{timeout:2500});
     if((await position())[1]<2.4)throw Error('Jump failed');
-    await page.waitForTimeout(900);await page.locator('.studio-controls summary').click();await page.locator('#collision').uncheck();await page.locator('.studio-controls summary').click();
-    await page.keyboard.down('w');await page.waitForTimeout(700);await page.keyboard.up('w');
+    await simulate(900);await page.locator('.studio-controls summary').click();await page.locator('#collision').uncheck();await page.locator('.studio-controls summary').click();
+    await press('w',700);
     const through=await position();if((through[0]-x)*Math.sin(a)+(through[2]-z)*Math.cos(a)>1.2)throw Error('Collision toggle failed');
     await setApproach();await page.locator('.studio-controls summary').click();await page.locator('#collision').check();await page.locator('.studio-controls summary').click();
     await cameraShot('地面步行漫游',[76,2.27,394],[76,3,245]);
@@ -419,5 +433,10 @@ const disabledAssets=new Set(require('../data/lux3d-assets.json').filter(asset=>
     },main);
     const result={weather,geometryAudit,flight,treesAtGates,site,checks,trainCycle,overviewOnEntry:true,nightWalk,defaultLighting:'day',gateClearanceMetres:clearance,walkJump:true,collisionToggle:true,modes:['orbit','walk','fly'],flightWheelMultiplier:2,models,views:ids,destinations,errors,external,inspectionCounts,isolatedMeshes,buildingOptions:rows.length,closeOrbitMetres:closeDistance,freeLookStationary:true,qualityModes:true,touchOrbit:true,pinchZoom:true,layerSwitches:['city','roads','trees','outline','aerial'],orbitFrame:frame};fs.writeFileSync(path.join(out,'browser-check.json'),JSON.stringify(result,null,2));console.log(JSON.stringify(result));
     if(errors.length||external.length)process.exitCode=1;
+    else{
+      await page.close();
+      const touchReport=await require('./verify-touch.cjs')(browser);
+      console.log('Landscape viewports verified:',touchReport.sizes.length);
+    }
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

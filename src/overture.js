@@ -1,4 +1,4 @@
-
+import {screenSpace} from './campus-touch.js';
 
 // Distances use the same surveyed metre coordinates as the campus scene.
 function constellation(canvas,boundary,lake,small,innerWidth,innerHeight,devicePixelRatio){
@@ -60,7 +60,7 @@ function constellation(canvas,boundary,lake,small,innerWidth,innerHeight,deviceP
 
 // A short-lived worker keeps the particles moving while WebGL compiles.
 function particles(canvas,boundary,lake){
-  const args=[boundary,lake,matchMedia('(pointer:coarse),(max-width:700px)').matches,innerWidth,innerHeight,devicePixelRatio];
+  const args=[boundary,lake,screenSpace.mobile||innerWidth<=700,screenSpace.width,screenSpace.height,devicePixelRatio];
   if(canvas.transferControlToOffscreen && window.Worker){
     const url=URL.createObjectURL(new Blob(['const draw='+constellation.toString()+
       ';onmessage=({data:[canvas,start,args]})=>{const paint=draw(canvas,...args);function frame(){const t=(performance.timeOrigin+performance.now()-start)/1000;paint(t);if(t<3.6)requestAnimationFrame(frame);}frame()}'],{type:'text/javascript'}));

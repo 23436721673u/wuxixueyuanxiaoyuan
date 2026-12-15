@@ -1,4 +1,5 @@
 import {campusWeather} from './campus-weather.js';
+import {setupScreen,screenSpace,canvasPoint,setupPad} from './campus-touch.js';
 import {highlight,neighborhood,districtHit,urbanBuilding,cityLabels} from './place-selection.js';
 import {campusGround,createPanorama,lawnDetail,finishSurface} from './daylight.js';
 import {infillGardens} from './district.js';
@@ -74,7 +75,7 @@ async function loadModel(id){
   const gltf=await new GLTFLoader().parseAsync(bytes,'');clipModel(gltf.scene,id);return gltf.scene;
 }
 let preload;
-export function boot(boundary,lake){preload=opening(boundary,lake);}
+export function boot(boundary,lake){setupScreen();preload=opening(boundary,lake);}
 export function install({boundary,scene,camera,controls,renderer,sun,fill,buildings,meshes,lake,ground,pick,fit,cancel}){
   const legacyLayers={roads:[],trees:[]};
   scene.children.forEach(o=>{if(o.userData.layer)legacyLayers[o.userData.layer]?.push(o);});
@@ -406,7 +407,7 @@ export function install({boundary,scene,camera,controls,renderer,sun,fill,buildi
   function playOpening(){
     if(viewer.active)isolateButton.click();
     if(nav!=='fly')setMode('fly');
-    closeIntro();keys.clear();controls.autoRotate=false;
+    closeIntro();releaseKeys();controls.autoRotate=false;
     // Keep the user's current label preference when replaying the intro.
     lighting('day');go('central',true);root.classList.add('opening');
     intro=preload||opening(boundary,lake);preload=null;painted=false;
@@ -494,11 +495,13 @@ export function install({boundary,scene,camera,controls,renderer,sun,fill,buildi
   let nav='fly',speedFactor=1,jump=0,vertical=0,rapid=false,lastW=-Infinity;
   const previous=camera.position.clone();let previousValid=false;
   const canvas=renderer.domElement,lock=$('#lock-look');
-  const sprinting=()=>nav==='fly'&&(rapid||keys.has('ControlLeft')||keys.has('AltLeft')||keys.has('AltRight'));
+  const pad=setupPad({canvas,manualControl,jump(){if(nav==='walk'&&jump<=0)vertical=4.15;},refresh:showSpeed});
+  const analog=pad.input;
+  const sprinting=()=>nav==='fly'&&(analog.boost||rapid||keys.has('ControlLeft')||keys.has('AltLeft')||keys.has('AltRight'));
   function showSpeed(){
     $('#fly-speed').textContent='飞行 '+speedFactor+'×'+(sprinting()?' · 冲刺 3×':'');
   }
-  function releaseKeys(){keys.clear();rapid=false;lastW=-Infinity;showSpeed();}
+  function releaseKeys(){keys.clear();pad.clear();rapid=false;lastW=-Infinity;showSpeed();}
   function setMode(mode,init=false){
     const on=mode!=='orbit';nav=mode;jump=0;vertical=0;
     if(!on&&document.pointerLockElement===canvas)document.exitPointerLock();
@@ -514,8 +517,7 @@ export function install({boundary,scene,camera,controls,renderer,sun,fill,buildi
       controls.target.copy(camera.position).addScaledVector(front,Math.max(5,Math.min(80,camera.position.y*1.2)));
     }
     flying=on;controls.enabled=!on;
-    $('#nav-mode').value=mode;$('#flight-pad').hidden=!on;$('#fly-speed').hidden=mode!=='fly';
-    for(const button of document.querySelectorAll('[data-key="Space"],[data-key="KeyQ"]'))button.hidden=mode!=='fly';
+    $('#nav-mode').value=mode;pad.mode(mode);$('#fly-speed').hidden=mode!=='fly';
     $('#move-help').textContent=mode==='fly'?'拖动环视 · WASD 平移 · 空格上升 · Shift 下降 · Ctrl 冲刺 · 滚轮调速':mode==='walk'?'拖动环视 · WASD 行走 · Shift 跑步 · 空格跳跃':'拖动环绕 · 滚轮缩放 · 右键平移';
     canvas.style.touchAction='none';
   }
@@ -542,13 +544,13 @@ export function install({boundary,scene,camera,controls,renderer,sun,fill,buildi
     keys.add(e.code);showSpeed();e.preventDefault();
   });
   addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='KeyW')rapid=false;showSpeed();});
-  addEventListener('blur',releaseKeys);
-  for(const el of document.querySelectorAll('#flight-pad button')){
-    el.onpointerdown=e=>{manualControl();el.setPointerCapture(e.pointerId);keys.add(el.dataset.key);};
-    el.onlostpointercapture=()=>keys.delete(el.dataset.key);
-  }
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
   const held=new Map();
+  function resetInput(){held.clear();start=null;releaseKeys();}
+  addEventListener('blur',resetInput);
+  addEventListener('pagehide',resetInput);
+  addEventListener('resize',resetInput);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)resetInput();});
   function look(dx,dy,sens){
     manualControl();
     const angle=new T.Spherical().setFromVector3(camera.getWorldDirection(new T.Vector3()));
@@ -569,17 +571,27 @@ export function install({boundary,scene,camera,controls,renderer,sun,fill,buildi
   });
   document.addEventListener('pointerlockerror',()=>{lock.checked=false;$('#move-help').textContent='当前浏览器未启用鼠标锁定，可用左键或右键拖动';});
   document.addEventListener('mousemove',e=>{if(flying&&document.pointerLockElement===canvas)look(e.movementX,e.movementY,.0022);});
-  canvas.addEventListener('pointerdown',e=>{
+  // Allow an uninterrupted swipe even if the right thumb starts on a label.
+  const field=canvas.closest('.app');
+  let labelDrag=null;
+  field.addEventListener('pointerdown',e=>{
     if(!flying||document.pointerLockElement)return;
-    held.set(e.pointerId,[e.clientX,e.clientY]);canvas.setPointerCapture(e.pointerId);
+    if(e.target!==canvas&&!(screenSpace.mobile&&e.target.closest('.map-label,.city-pin')))return;
+    labelDrag=null;
+    held.set(e.pointerId,[e.clientX,e.clientY]);e.target.setPointerCapture(e.pointerId);
   });
-  for(const event of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(event,e=>held.delete(e.pointerId));
-  canvas.addEventListener('pointermove',e=>{
+  for(const event of ['pointerup','pointercancel','lostpointercapture'])field.addEventListener(event,e=>held.delete(e.pointerId));
+  field.addEventListener('pointermove',e=>{
     const old=held.get(e.pointerId);if(!flying||!old||document.pointerLockElement)return;
-    const dx=e.clientX-old[0],dy=e.clientY-old[1];
+    let dx=e.clientX-old[0],dy=e.clientY-old[1];
+    if(screenSpace.turned)[dx,dy]=[dy,-dx];
+    if(e.target!==canvas&&labelDrag!==e.target){
+      if(Math.hypot(dx,dy)<=5)return;
+      labelDrag=e.target;
+    }
     if(held.size===1){
       if(start&&Math.hypot(e.clientX-start[0],e.clientY-start[1])<=5)return;
-      if(dx||dy)look(dx,dy,.004);
+      if(dx||dy)look(dx,dy,e.pointerType==='touch'?.006:.004);
     }else{
       const other=[...held.values()].find(p=>p!==old);
       const span=(x,y)=>Math.hypot(x-other[0],y-other[1]);
@@ -590,7 +602,7 @@ export function install({boundary,scene,camera,controls,renderer,sun,fill,buildi
       controls.target.add(next.clone().sub(camera.position));camera.position.copy(next);
     }
     held.set(e.pointerId,[e.clientX,e.clientY]);
-  });
+  },true);
   canvas.addEventListener('wheel',e=>{
     if(nav!=='fly')return;e.preventDefault();
     speedFactor=T.MathUtils.clamp(speedFactor-Math.sign(e.deltaY),1,10);showSpeed();
@@ -660,6 +672,7 @@ export function install({boundary,scene,camera,controls,renderer,sun,fill,buildi
     chooseBuilding({i:'station',urban:true,c:[p.x,p.n],pts:p.p,modelHeight:32,floors:3,name:'无锡东站',heightBasis:'京沪高铁车站，翼形屋盖与站前高架按站房轮廓及实拍复原。'});
   }
   document.addEventListener('click',e=>{
+    if(labelDrag&&e.target===labelDrag){labelDrag=null;e.stopPropagation();return;}
     const item=e.target.closest('.map-label[data-id]');if(!item)return;
     const b=campusById.get(Number(item.dataset.id));
     if(b){e.stopPropagation();chooseBuilding(b);}
@@ -672,7 +685,8 @@ export function install({boundary,scene,camera,controls,renderer,sun,fill,buildi
   canvas.addEventListener('pointerup',e=>{
     if(viewer.active||e.button!==0||!start||e.pointerId!==start[2]||Math.hypot(e.clientX-start[0],e.clientY-start[1])>5)return;
     start=null;const rect=canvas.getBoundingClientRect(),locked=document.pointerLockElement===canvas;
-    mouse.set(locked?0:(e.clientX-rect.left)/rect.width*2-1,locked?0:1-(e.clientY-rect.top)/rect.height*2);
+    const [u,v]=canvasPoint(e,rect);
+    mouse.set(locked?0:u*2-1,locked?0:1-v*2);
     ray.setFromCamera(mouse,camera);
     const candidates=meshes.filter(m=>m.visible);
     for(const parent of [extra,groups.detail,district.city]){
@@ -840,7 +854,7 @@ export function install({boundary,scene,camera,controls,renderer,sun,fill,buildi
   const lastEye=new T.Vector3(Infinity,0,0),lastFacing=new T.Quaternion();
   let lastPaint=0,lastMotion=0,wasIdle=false;
   function shouldPaint(now){
-    const changed=dirty||transition||keys.size||exportTrees||renderer.shadowMap.needsUpdate||
+    const changed=dirty||transition||keys.size||analog.x||analog.forward||analog.lift||exportTrees||renderer.shadowMap.needsUpdate||
       camera.position.distanceToSquared(lastEye)>1e-8||1-Math.abs(camera.quaternion.dot(lastFacing))>1e-10;
     if(changed)lastMotion=now;
     const idle=now-lastMotion>340;
@@ -901,15 +915,17 @@ export function install({boundary,scene,camera,controls,renderer,sun,fill,buildi
       const tick=performance.now();transition.started??=tick;
       transition.t=Math.min(1,Math.max(transition.t+dt/(transition.duration||.667),(tick-transition.started)/(1000*(transition.duration||.667))));const t=1-(1-transition.t)**3;
       controls.target.lerpVectors(transition.at,transition.target,t);camera.position.lerpVectors(transition.from,transition.pos,t);camera.lookAt(controls.target);if(transition.t===1)transition=null;}
-    if(keys.size){
+    if(keys.size||analog.x||analog.forward||analog.lift){
       const front=camera.getWorldDirection(new T.Vector3()),delta=new T.Vector3();
       front.y=0;front.normalize();
       const right=front.clone().cross(V(0,1,0));
+      delta.addScaledVector(front,analog.forward).addScaledVector(right,analog.x);
       if(keys.has('KeyW')||keys.has('ArrowUp'))delta.add(front);if(keys.has('KeyS')||keys.has('ArrowDown'))delta.sub(front);
       if(keys.has('KeyA')||keys.has('ArrowLeft'))delta.sub(right);if(keys.has('KeyD')||keys.has('ArrowRight'))delta.add(right);
-      if(nav==='fly')delta.y+=Number(keys.has('Space')||keys.has('KeyE'))-Number(keys.has('KeyQ')||keys.has('KeyC')||keys.has('ShiftLeft')||keys.has('ShiftRight'));
+      if(nav==='fly')delta.y+=analog.lift+Number(keys.has('Space')||keys.has('KeyE'))-Number(keys.has('KeyQ')||keys.has('KeyC')||keys.has('ShiftLeft')||keys.has('ShiftRight'));
       const speed=nav==='walk'?3.1:nav==='fly'?12*speedFactor:Math.max(7,Math.min(155,camera.position.y*.82));
-      delta.normalize().multiplyScalar(dt*speed*(nav==='fly'?(sprinting()?3:1):(keys.has('ShiftLeft')||keys.has('ShiftRight')?3:1)));
+      const fast=nav==='fly'?sprinting():analog.boost||keys.has('ShiftLeft')||keys.has('ShiftRight');
+      delta.clampLength(0,1).multiplyScalar(dt*speed*(fast?3:1));
       const next=camera.position.clone().add(delta);if($('#collision').checked&&!viewer.active)next.copy(collision.move(camera.position,next));controls.target.add(next.clone().sub(camera.position));camera.position.copy(next);
     }
     if(!intro&&!flying){controls.update();if(!viewer.active&&camera.position.y<.9){camera.position.y=.9;camera.lookAt(controls.target);}}
