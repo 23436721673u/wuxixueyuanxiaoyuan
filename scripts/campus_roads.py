@@ -47,7 +47,9 @@ def generate():
         lo=bbox['lon_min']+u/685*(bbox['lon_max']-bbox['lon_min'])
         my=merc(bbox['lat_max'])+v/760*(merc(bbox['lat_min'])-merc(bbox['lat_max']))
         return [round((lo-lon)*ex,2),round((lat-math.degrees(math.atan(math.sinh(my))))*ny,2)]
-    streets=[dict(name=n,width=w,points=[metric(*p) for p in line]) for n,w,line in NETWORK]
+    streets=[dict(name=n,width=w,points=[metric(*p) for p in line]) for n,w,line in NETWORK if w<15]
+    # Perimeter avenues are rendered only once by the shared district graph.
+    next(a for a in streets if a['name']=='北门接线')['points'][:2]=[[57,-492],[32.68,-443.04]]
     lake=read(ROOT/'data/plan-traces.json')['lake'];centre=np.mean(lake,axis=0)
     shore=[[round(x+(x-centre[0])*.04,2),round(-y-(y-centre[1])*.04,2)] for x,y in lake]
     streets.append(dict(name='明湖环湖步道',width=3,points=shore+shore[:1]))

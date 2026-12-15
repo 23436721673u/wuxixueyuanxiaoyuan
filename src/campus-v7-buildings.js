@@ -3,7 +3,7 @@ import * as T from 'three';
 const palettes={
   dining:['#d7d4c9','#a95841','#3d515a'],meiyuan:['#e1e2dd','#cecfca','#42606a'],
   tower:['#d5dad9','#b26752','#486673'],apartment:['#dfdcd0','#ab6b55','#455864'],
-  research:['#d1dbde','#51646d','#6f9da9'],lakeside:['#d1cabe','#938775','#48646a']
+  research:['#e3e9ec','#acc5ce','#6f9da9'],silver:['#f8fafb','#c8dce3','#99cbd9'],lakeside:['#d1cabe','#938775','#48646a']
 };
 const materialCache=new Map();
 function facade(kind,base){
@@ -11,15 +11,15 @@ function facade(kind,base){
   const [wall,podium,glass]=palettes[kind],c=document.createElement('canvas');c.width=c.height=192;
   const ctx=c.getContext('2d');ctx.fillStyle=base?podium:wall;ctx.fillRect(0,0,192,192);
   ctx.fillStyle='#00000015';for(let n=0;n<192;n+=24){ctx.fillRect(0,n,192,1);ctx.fillRect(n,0,1,192);}
-  const curtain=kind==='research'||kind==='lakeside',left=curtain?2:21,top=curtain?12:26,w=192-2*left,h=curtain?155:119;
-  ctx.fillStyle='#454848';ctx.fillRect(left-3,top-3,w+6,h+7);
-  const sky=ctx.createLinearGradient(0,top,45,top+h);sky.addColorStop(0,'#769099');sky.addColorStop(.52,glass);sky.addColorStop(1,'#344148');
+  const silver=kind==='silver',curtain=silver||kind==='research'||kind==='lakeside',left=silver?8:curtain?2:21,top=silver?22:curtain?12:26,w=192-2*left,h=silver?132:curtain?155:119;
+  ctx.fillStyle=silver?'#a9c3cc':'#454848';ctx.fillRect(left-3,top-3,w+6,h+7);
+  const sky=ctx.createLinearGradient(0,top,45,top+h);sky.addColorStop(0,silver?'#d7f0f6':'#769099');sky.addColorStop(.52,glass);sky.addColorStop(1,silver?'#6396a9':'#344148');
   ctx.fillStyle=sky;ctx.fillRect(left,top,w,h);
   ctx.fillStyle='#c6c5b4';for(let j=1;j<4;j++)ctx.fillRect(left+w*j/4-1,top,2,h);
   ctx.fillRect(left,top+h*.32,w,3);ctx.fillStyle='#c5c9c1';ctx.fillRect(left-3,top+h+3,w+6,3);
   ctx.fillStyle='#292f3029';ctx.fillRect(0,181,192,6);
   const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;
-  const mat=new T.MeshStandardMaterial({name:key,map:tex,side:T.DoubleSide,roughness:curtain?.39:.74,metalness:curtain?.24:.05});
+  const mat=new T.MeshStandardMaterial({name:key,map:tex,side:T.DoubleSide,roughness:curtain?.39:.74,metalness:silver?.09:curtain?.24:.05});
   materialCache.set(key,mat);return mat;
 }
 
@@ -27,8 +27,8 @@ export function refineBuilding(b,group,{box,beam,vec}){
   const name=b.name,dining=b.cat==='dining',apartment=name.includes('教师公寓'),tower=['梅园贰号','梅园叁号'].includes(name);
   const activity=name==='大学生活动中心',science=name==='科创楼'||b.i>=710&&b.i<=713;
   if(!(dining||apartment||tower||activity||science))return;
-  const kind=tower?'tower':apartment?'apartment':activity?'lakeside':science?'research':name==='梅园餐厅'?'meiyuan':'dining';
-  const height=b.modelHeight||b.floors*3.4,step=height/b.floors;
+  const kind=b.i>=710&&b.i<=713?'silver':tower?'tower':apartment?'apartment':activity?'lakeside':science?'research':name==='梅园餐厅'?'meiyuan':'dining';
+  const height=b.wallM||b.modelHeight||b.floors*3.4,step=height/b.floors;
   const ring=b.pts.map(([x,n])=>[x,-n]);
   const winding=Math.sign(ring.reduce((s,[x,z],i)=>{const q=ring[(i+1)%ring.length];return s+x*q[1]-z*q[0];},0));
   const edges=ring.map(([x,z],i)=>{const q=ring[(i+1)%ring.length],dx=q[0]-x,dz=q[1]-z,len=Math.hypot(dx,dz)||1;
@@ -42,7 +42,7 @@ export function refineBuilding(b,group,{box,beam,vec}){
     function strip(material,a,y,d,w,h,depth){box(group,material,...local(a,y,d),w,h,depth,angle);}
     for(const [low,high,base] of [[.15,step,1],[step,height,0]]){
       const dst=tiles[base],u=Math.max(1,Math.round(len/(tower?3.0:3.8))),v=(high-low)/step;
-      const pts=[local(0,low,.28),local(len,low,.28),local(len,high,.28),local(0,high,.28)];
+      const pts=[local(0,low,.39),local(len,low,.39),local(len,high,.39),local(0,high,.39)];
       const uv=[[0,0],[u,0],[u,v],[0,v]];
       for(const i of [0,1,2,0,2,3]){dst.p.push(...pts[i]);dst.uv.push(...uv[i]);}
     }
@@ -53,7 +53,7 @@ export function refineBuilding(b,group,{box,beam,vec}){
     if(len>12){
       const spacing=tower?8:science?7:5.2;
       for(let j=spacing/2;j<len;j+=spacing){
-        strip(tower?'brick':science?'aluminum':'ivory',j,height/2,.45,.32,height,.50);
+        strip(tower?'brick':science?'aluminum':'ivory',j,height/2,.53,.32,height,.54);
         if(apartment&&len>18)for(let f=1;f<b.floors;f++){
           strip('limestone',j,f*step+.16,.83,2.75,.24,1.45);
           strip('steel',j,f*step+.86,1.47,2.72,.095,.09);

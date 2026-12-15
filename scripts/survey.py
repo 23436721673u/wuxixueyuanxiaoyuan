@@ -90,7 +90,7 @@ def prepare(html,features,plan):
         if name in ['桃园餐厅','李园餐厅','梅园餐厅']:
             row.update(floors=3,heightBasis='v7 三层，层高按同类公共建筑估算')
         if name in ['梅园贰号','梅园叁号']:
-            row.update(floors=16 if name=='梅园贰号' else 15,heightBasis='48 号提供组团层数，塔楼与编号对应推定')
+            row.update(floors=6 if name=='梅园贰号' else 15,heightBasis='48 号提供组团层数，塔楼与编号对应推定')
         if name=='图书馆':row.update(floors=6,heightBasis='按用户提供的六层形制重建，坡度与绝对高度估算')
         if name=='科创楼':row.update(floors=6,heightBasis='按用户提供的纠偏说明为六层，单层高度估算')
         if name=='教师公寓':row.update(name='北区宿舍（编号待核）')
@@ -122,14 +122,14 @@ def prepare(html,features,plan):
     additions=[
         (710,'科教中心北楼',5,[(232,236),(364,232),(367,279),(233,282)]),
         (711,'科教中心南楼',5,[(232,330),(335,330),(335,435),(232,435),(232,361),(258,361),(258,405),(306,405),(306,355),(232,355)]),
-        (712,'协同创新中心',12,[(461,98),(584,138),(561,254),(519,278),(454,252),(442,219)]),
+        (712,'协同创新中心',14,[(461,98),(584,138),(561,254),(519,278),(454,252),(442,219)]),
         (713,'智能制造工程实训中心',3,[(360,113),(412,113),(411,131),(375,134),(375,163),(412,162),(411,183),(359,183)])]
     for uid,name,floors,outline in additions:
         pts=[se(*v) for v in outline];mom=cv2.moments(np.float32(pts))
         center=[mom['m10']/mom['m00'],mom['m01']/mom['m00']]
         retained.append(dict(i=uid,name=name,cat='public',osm=None,floors=floors,c=center,pts=pts,
             modelHeight=floors*4.1,area=round(abs(mom['m00'])),footprintBasis='v5 卫星 04 屋面解译，基底位置与功能推定',
-            heightBasis='依卫星影像估算，主楼暂取12层，科研楼5层；48号项目级数据独立保留'))
+            heightBasis='依卫星影像估算，主楼按14层，科研楼5层；48号项目级数据独立保留'))
     mei={
       42:[(428,307),(509,332),(486,392),(411,368)],
       45:[(367,401),(462,423),(453,469),(405,482),(349,458)],
@@ -139,6 +139,8 @@ def prepare(html,features,plan):
         if row['i'] in mei:
             pts=[se(*p) for p in mei[row['i']]];m=cv2.moments(np.float32(pts))
             row.update(pts=pts,c=[m['m10']/m['m00'],m['m01']/m['m00']],area=round(m['m00']),footprintBasis='v5 卫星 04 逐栋估绘；梅园楼号与用途沿用近邻关系推定')
+    from scripts.elevations import campus
+    campus(retained)
     for row in retained:paint(raster,row['pts'])
     audit={'sourceOSM':len(osm),'eligibleOSM':len(eligible),'representedOSM':len(set(eligible)&{r['osm'] for r in retained}),'modeledFootprints':len(retained),'planBoundaryAreaM2':round(land.sum()*1.62*1.6/4),'footprintAreaM2':round((raster*land).sum()*1.62*1.6/4),'osmToBaseMedianResidualM':round(float(np.median(residual)),3),'metresPerDegree':[sx,sy],'originLonLat':[-tx/sx,-ty/sy],'excludedIds':sorted(set(osm)-set(eligible))}
     from PIL import Image, ImageDraw

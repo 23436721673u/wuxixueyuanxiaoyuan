@@ -2,7 +2,7 @@ import {treeMesh} from './tree-species.js';
 import * as T from 'three';
 
 // Whole-tree views provide the silhouette. Sloping crown patches retain volume from above.
-function crownGeometry(species,rich){
+export function crownGeometry(species,rich){
   const pos=[],uv=[],norm=[];
   const width=[1.08,.72,1.18,1.04,1.02][species],col=species%3,row=Math.floor(species/3);
   function face(corners,rect,normal){
@@ -30,10 +30,8 @@ function crownGeometry(species,rich){
   return g;
 }
 
-export function plantCampus(group,points){
-  const map=new T.TextureLoader().load('data:image/webp;base64,'+document.getElementById('species-atlas').textContent);
-  map.colorSpace=T.SRGBColorSpace;
-  const mat=new T.MeshStandardMaterial({name:'树冠与分枝 · 50号参考',map,side:T.DoubleSide,alphaTest:.42,roughness:.96});
+export function plantCampus(group,points,map){
+  const mat=new T.MeshStandardMaterial({name:'树冠与分枝 · 50号参考',map,side:T.DoubleSide,alphaTest:.68,roughness:.96});
   const dummy=new T.Object3D(),batches=[];
   const solid=new T.MeshStandardMaterial({name:'渐层树冠与枝干',vertexColors:true,side:T.DoubleSide,roughness:.94});
   const leaf=document.createElement('canvas');leaf.width=256;leaf.height=128;
@@ -51,33 +49,71 @@ export function plantCampus(group,points){
       paint.beginPath();paint.ellipse(x+sign*l*.53,y-2,l,2.3+rand()*1.5,-sign*.65,0,Math.PI*2);paint.fill();
     }
   }
-  const relief=new T.CanvasTexture(leaf);relief.wrapS=relief.wrapT=T.RepeatWrapping;solid.alphaTest=.36;solid.map=relief;solid.bumpMap=relief;solid.bumpScale=.035;
-  const autumn=mat.clone();autumn.color.set('#e37341');
-  for(let j=0;j<points.length;j++)if(points[j].type===0&&j%12===0)points[j].type=5;
+  const relief=new T.CanvasTexture(leaf);relief.wrapS=relief.wrapT=T.RepeatWrapping;solid.alphaTest=.56;solid.map=relief;solid.bumpMap=relief;solid.bumpScale=.035;
+  mat.color.set('#c9ddba');
+  map.anisotropy=4;
+  map.premultiplyAlpha=true;map.needsUpdate=true;
+  // Photographic leaf cards are already lit. Orient back faces upward as well.
+  mat.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',
+      '#include <normal_fragment_begin>\nnormal*=faceDirection;');
+    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
+      'outgoingLight=(outgoingLight*.62+diffuseColor.rgb*vec3(.37,.46,.40)+vec3(.008,.018,.009))*smoothstep(.23,.94,diffuseColor.a);\n#include <opaque_fragment>');
+  };
+  mat.customProgramCacheKey=()=>'foliage-canopy';
+  solid.color.setRGB(1.14,1.20,1.08);
+  solid.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',
+      'outgoingLight+=diffuseColor.rgb*.39;\n#include <opaque_fragment>');
+  };
+  const autumn=mat.clone();autumn.color.set('#df9555');autumn.onBeforeCompile=mat.onBeforeCompile;autumn.customProgramCacheKey=mat.customProgramCacheKey;
+  for(let j=0;j<points.length;j++)if(points[j].type===0&&j%34===0)points[j].type=5;
   for(let species=0;species<6;species++){
-    const coarse=crownGeometry(species===5?0:species,false),medium=treeMesh(species,false),fine=treeMesh(species,true),cells=new Map();
-    for(const p of points){
-      if(p.type!==species)continue;
-      const key=[Math.floor(p.x/120),Math.floor(p.z/120)].join('/');
-      if(!cells.has(key))cells.set(key,[]);
-      cells.get(key).push(p);
+    const entries=points.filter(p=>p.type===species);
+    if(!entries.length)continue;
+    const coarse=crownGeometry(species===5?0:species,false);
+    const medium=treeMesh(species,false),fine=treeMesh(species,true);
+    const n=entries.length;
+    const overview=new T.InstancedMesh(coarse,species===5?autumn:mat,n);
+    const batch=new T.InstancedMesh(medium,solid,n);
+    overview.userData.runtimeOnly=true;
+    const label=['香樟','银杏','樱花','垂柳','灌木','红枫'][species];
+    batch.name=label;overview.name=label+' · 远景';
+    for(const obj of [batch,overview]){
+      obj.castShadow=true;obj.frustumCulled=false;
+      obj.instanceMatrix.setUsage(T.DynamicDrawUsage);
+      obj.instanceColor=new T.InstancedBufferAttribute(new Float32Array(n*3),3).setUsage(T.DynamicDrawUsage);
+      group.add(obj);
     }
-    // At altitude all cells use the same atlas. Submit one buffer per
-    // species instead of a draw for each visible neighbourhood.
-    const count=Array.from(cells.values()).reduce((n,c)=>n+c.length,0);
-    if(!count)continue;
-    const overview=new T.InstancedMesh(coarse,species===5?autumn:mat,count);
-    overview.visible=false;overview.receiveShadow=true;overview.userData.runtimeOnly=true;
-    group.add(overview);
-    let offset=0;
-    for(const trees of cells.values()){
-      const batch=new T.InstancedMesh(coarse,mat,trees.length);batch.name=['香樟','银杏','樱花','垂柳','灌木','红枫'][species];
-      trees.forEach((p,i)=>{
-        const h=p.size*[7.6,8.6,6.1,7.6,2.3,6.4][species];
-        dummy.position.set(p.x,.18,p.z);dummy.rotation.y=i*2.39996;dummy.scale.setScalar(h);dummy.updateMatrix();batch.setMatrixAt(i,dummy.matrix);overview.setMatrixAt(offset++,dummy.matrix);
-      });
-      batch.computeBoundingSphere();batch.receiveShadow=true;group.add(batch);batches.push({batch,overview,medium,fine,far:coarse,solid,photo:species===5?autumn:mat});
+    const matrices=new Float32Array(16*n),colors=new Float32Array(3*n);
+    entries.forEach((p,i)=>{
+      const h=p.size*[7.6,8.6,6.1,7.6,2.3,6.4][species];
+      dummy.position.set(p.x,.18,p.z);dummy.rotation.y=i*2.39996;dummy.scale.setScalar(h);dummy.updateMatrix();
+      dummy.matrix.toArray(matrices,i*16);
+      colors.set([.86+.13*Math.sin(i*13),.95+.12*Math.cos(i*7),.91+.15*Math.sin(i*5)],i*3);
+    });
+    // Repartition only after moving 3 m. A tree is always in exactly one draw.
+    const last=new T.Vector3(Infinity,0,0);
+    let previous=-1;
+    function update(eye,radius,detailed){
+      const range=eye.y>radius+6?0:radius;
+      if(previous===range&&(!range||eye.distanceToSquared(last)<9))return;
+      previous=range;last.copy(eye);
+      batch.geometry=detailed?fine:medium;
+      batch.count=overview.count=0;
+      for(let i=0;i<n;i++){
+        const p=entries[i],dx=p.x-eye.x,dz=p.z-eye.z;
+        const m=dx*dx+dz*dz+(eye.y-4)**2<range*range?batch:overview;
+        const index=m.count++;
+        m.instanceMatrix.array.set(matrices.subarray(i*16,i*16+16),index*16);
+        m.instanceColor.array.set(colors.subarray(i*3,i*3+3),index*3);
+      }
+      for(const obj of [batch,overview]){
+        obj.visible=obj.count>0;
+        obj.instanceMatrix.needsUpdate=true;obj.instanceColor.needsUpdate=true;
+      }
     }
+    batches.push({batch,overview,update});
   }
   return batches;
 }

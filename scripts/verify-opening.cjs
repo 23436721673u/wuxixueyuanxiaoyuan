@@ -19,7 +19,7 @@ const {chromium}=require('playwright'),path=require('path'),fs=require('fs'),ass
  await p.waitForSelector('#overture',{state:'detached'});
  const pose=()=>p.evaluate(()=>[...campusInspection.camera.position.toArray(),...campusInspection.camera.quaternion.toArray()]);
  const start=await pose();
- assert(await p.evaluate(()=>document.querySelector('#labels-switch').getAttribute('aria-pressed')==='true'&&!document.documentElement.classList.contains('hide-labels')&&campusInspection.camera.position.distanceTo(campusInspection.controls.target)<950));
+ assert(await p.evaluate(()=>document.querySelector('#labels-switch').getAttribute('aria-pressed')==='false'&&document.documentElement.classList.contains('hide-labels')&&campusInspection.camera.position.distanceTo(campusInspection.controls.target)<950));
  console.log('labels',await p.locator('.map-label').count());
  await p.waitForTimeout(2000);
  assert.deepStrictEqual(await pose(),start);
@@ -34,10 +34,10 @@ const {chromium}=require('playwright'),path=require('path'),fs=require('fs'),ass
  await p.waitForSelector('#overture');
  await p.keyboard.press('Escape');await p.waitForSelector('#overture',{state:'detached'});
  assert(await p.evaluate(()=>!document.querySelector('#record-tour')));
- await p.locator('#walk-now').click();
+ await p.locator('#nav-mode').selectOption('walk');
  await p.locator('#replay-opening').click();
  await p.locator('#o-skip').click();await p.waitForSelector('#overture',{state:'detached'});
- assert(await p.evaluate(()=>campusInspection.navigation.mode==='orbit'));
+ assert(await p.evaluate(()=>campusInspection.navigation.mode==='fly'));
  assert.deepEqual(errors,[]);
  console.log('Replay, skip, Esc verified');
  }finally{await b.close()}

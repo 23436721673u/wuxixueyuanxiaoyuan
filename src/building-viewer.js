@@ -26,6 +26,20 @@ export function buildingViewer(scene){
         return;
       }
       if(object.isMesh){
+        const entries=object.userData.parcels;
+        if(entries){
+          const index=entries.findIndex(([,k])=>'city:'+k===id);
+          if(index>=0){
+            const start=(entries[index-1]?.[0]||0)*3,end=entries[index][0]*3;
+            if(end>start){
+              const slice=new T.BufferGeometry();
+              for(const [key,attr] of Object.entries(object.geometry.attributes))slice.setAttribute(key,attr);
+              slice.setIndex(object.geometry.index);slice.setDrawRange(start,end-start);
+              temporary.push(slice);add(object,slice);
+            }
+          }
+          return;
+        }
         if((object.userData.id===id&&object.visible)||object.userData.ownerId===id)add(object,object.geometry);
         for(const [start,count] of object.userData.buildingRanges?.[id]||[]){
           const slice=new T.BufferGeometry();
@@ -40,7 +54,7 @@ export function buildingViewer(scene){
     }
     scene.children.forEach(visit);
     for(const o of scene.children){
-      if(o.visible&&!o.isLight&&o.renderOrder!==-10000){o.visible=false;hidden.push(o);}
+      if(o.visible&&!o.isLight&&!o.userData.sky){o.visible=false;hidden.push(o);}
     }
     scene.add(stage);document.documentElement.classList.add('isolating');
   }

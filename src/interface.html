@@ -29,13 +29,13 @@
 @media(max-width:700px){.studio-controls{top:126px;left:12px}.place-card{top:auto;bottom:112px;right:12px}.flight-pad{bottom:103px}.landmark-select{background:#f7f7efdf;border-radius:7px;padding:3px}.flight-pad button{padding:8px}.map-tools{max-width:60vw}}
 </style>
 <div class="identity"><small>WUXI UNIVERSITY</small><h1>无锡学院</h1><small>三维校园沙盘</small></div>
-<nav class="map-tools" aria-label="沙盘工具"><button id="light-cycle" aria-pressed="false">☾ 切换夜景</button><button id="labels-switch" aria-pressed="true">楼名</button></nav>
+<nav class="map-tools" aria-label="沙盘工具"><button id="light-cycle" aria-pressed="false">☾ 切换夜景</button><div id="wx"><button id="wx-button" aria-expanded="false" aria-controls="wx-menu" data-weather="clear">晴朗 ▾</button><div id="wx-menu" hidden><div role="radiogroup" aria-label="校园天气"><button data-wx="clear" role="radio" aria-checked="true">晴朗</button><button data-wx="drizzle" role="radio" aria-checked="false">江南细雨</button><button data-wx="storm" role="radio" aria-checked="false">雷阵雨</button><button data-wx="mist" role="radio" aria-checked="false">江南薄雾</button><button data-wx="snow" role="radio" aria-checked="false">冬日飘雪</button><button data-wx="petals" role="radio" aria-checked="false">春季落樱</button></div><label>环境音效<input type="checkbox" id="wx-sound" role="switch"></label></div></div><button id="labels-switch" aria-pressed="true">楼名</button></nav>
 <label class="landmark-select"><span>视角</span><select id="landmark-view" aria-label="视角"><option value="all">全校鸟瞰</option><option value="滨江大礼堂">滨江大礼堂</option><option value="gate">南门校名石</option><option value="lake">明湖水岸</option><option value="图书馆">图书馆</option></select></label>
-<section class="studio-controls"><button id="walk-now" aria-pressed="false">地面行走</button><select id="nav-mode" aria-label="漫游模式"><option value="orbit">轨道观察</option><option value="walk">地面步行</option><option value="fly">自由飞行</option></select><output id="fly-speed" hidden>1×</output><details><summary>显示 ▾</summary><label>画质 <select id="render-quality"><option value="smooth">流畅</option><option value="detail">精细</option></select></label><label><input type="checkbox" id="collision" checked> 建筑防穿模</label><label><input id="layer-roads" type="checkbox" checked> 道路</label><label><input id="layer-trees" type="checkbox" checked> 绿化</label><label><input id="layer-outline" type="checkbox"> 建筑轮廓</label><label><input id="layer-aerial" type="checkbox"> 卫星影像</label><small style="display:block;padding:6px 12px">东南地块 · 科教与协同创新组团</small></details></section>
-<div id="move-help" aria-live="polite">点楼近看 · 拖动环绕 · 滚轮缩放 · 右键平移</div>
+<section class="studio-controls"><select id="nav-mode" aria-label="漫游模式" title="1 自由飞行 · 2 地面步行 · 3 轨道观察"><option value="fly">自由飞行</option><option value="walk">地面步行</option><option value="orbit">轨道观察</option></select><details><summary>显示 ▾</summary><label>画质 <select id="render-quality"><option value="smooth">流畅</option><option value="detail">精细</option></select></label><label id="lock-option"><input type="checkbox" id="lock-look"> 点击空白处锁定鼠标</label><label><input type="checkbox" id="collision" checked> 建筑防穿模</label><label><input id="layer-city" type="checkbox" checked> 周边城市建筑</label><label><input id="layer-roads" type="checkbox" checked> 道路</label><label><input id="layer-trees" type="checkbox" checked> 绿化</label><label><input id="layer-outline" type="checkbox"> 建筑轮廓</label><label><input id="layer-aerial" type="checkbox"> 卫星影像</label><small style="display:block;padding:6px 12px">东南地块 · 科教与协同创新组团</small></details></section>
+<output id="fly-speed" aria-live="polite">飞行 1×</output><div id="move-help" aria-live="polite">点楼近看 · 拖动环绕 · 滚轮缩放 · 右键平移</div>
 <style>#move-help{position:absolute;bottom:56px;left:18px;pointer-events:none;color:#254b40;background:#f7f8efdf;border-radius:5px;padding:4px 8px;font:12px/1.4 "Microsoft YaHei",sans-serif;z-index:8}.flight-pad:not([hidden]){bottom:84px}#nav-mode{max-width:120px;border:0;border-radius:6px;background:#f6f5eb;color:#285347;padding:5px;font:inherit}#fly-speed{font-size:12px}#render-quality{font:inherit;color:inherit}@media(max-width:700px){#move-help{bottom:91px;font-size:10px}.flight-pad:not([hidden]){bottom:115px}}</style>
-<aside class="flight-pad" id="flight-pad" hidden aria-label="飞行移动，WASD 移动，QE 升降"><button data-key="KeyW">前</button><button data-key="KeyS">后</button><button data-key="KeyA">左</button><button data-key="KeyD">右</button><button data-key="KeyE">升</button><button data-key="KeyQ">降</button></aside>
-<aside class="place-card" id="place-card" hidden><button id="close-card" aria-label="关闭地标介绍">×</button><strong id="place-title"></strong><p id="place-description"></p><button id="orbit-place" style="position:static;margin-top:6px" aria-pressed="false">环绕观察</button> <button id="isolate-place" style="position:static" hidden>只看此楼</button></aside>
+<aside class="flight-pad" id="flight-pad" hidden aria-label="移动和升降"><button data-key="KeyW">前</button><button data-key="KeyS">后</button><button data-key="KeyA">左</button><button data-key="KeyD">右</button><button data-key="Space">升</button><button data-key="KeyQ">降</button></aside>
+<aside class="place-card" id="place-card" hidden><button id="close-card" aria-label="关闭地标介绍">×</button><strong id="place-title"></strong><p id="place-description"></p><div class="place-actions"><button id="goto-place" title="飞至该楼">前往此处</button><button id="orbit-place" aria-pressed="false">环绕观察</button><button id="isolate-place" hidden>只看此楼</button></div></aside>
 <small class="credit">© OpenStreetMap contributors · 影像 Esri</small>
 <script>
 document.getElementById('labels-switch').onclick=event=>{
@@ -76,7 +76,7 @@ html.opening body{background:black}.opening body>*:not(#overture){visibility:hid
 @media(max-width:760px),(max-height:510px) and (pointer:coarse){
   :root{--edge:max(10px,env(safe-area-inset-left),env(safe-area-inset-right));--top:max(9px,env(safe-area-inset-top));--base:calc(8px + env(safe-area-inset-bottom))}
   .identity{left:var(--edge);top:var(--top);height:42px;display:flex;align-items:center}
-  .identity small,#move-help,#walk-now,.landmark-select span,#fly-speed{display:none}
+  .identity small,#move-help,.landmark-select span,#fly-speed{display:none}
   .identity h1{font-size:19px;letter-spacing:.04em;margin:0}
   #replay-opening{left:calc(var(--edge) + 84px);top:var(--top);width:40px;height:40px}
   .map-tools{top:var(--top);right:var(--edge);left:auto;gap:5px}
@@ -121,5 +121,83 @@ html.opening body{background:black}.opening body>*:not(#overture){visibility:hid
   .landmark-select{max-width:195px}
   .credit{bottom:calc(var(--base) + 52px)}
   .studio-controls details[open]{max-height:calc(100dvh - var(--base) - var(--top) - 52px)}
+}
+</style>
+
+<style>
+.sheet,.sheet.show{display:none!important}
+.landmark-select span{white-space:nowrap;flex:none}
+.place-card .place-actions{display:flex;gap:6px;flex-wrap:wrap;margin:10px -26px 0 0}
+.place-actions button{position:static;padding:6px 9px;font-size:12px;font-weight:600}
+#goto-place,.place-actions button[aria-pressed=true]{background:#176857;color:white;border-color:#176857}
+#fly-speed{position:absolute;left:18px;bottom:88px;z-index:12;background:#123f39eb;color:white;padding:6px 11px;border-radius:8px;pointer-events:none;font:600 13px system-ui}
+#move-help{max-width:calc(100vw - 46px)}
+.flight-pad[hidden],#fly-speed[hidden]{display:none!important}
+.city-pin{position:absolute;z-index:7;left:0;top:0;transform:translate(-50%,-50%);font:600 12px system-ui;padding:4px 8px;background:#15463de6;color:white;border-radius:6px;white-space:nowrap;cursor:pointer;border:1px solid #fff8}
+.city-pin:before{background:#15463d;content:'';position:absolute;inset:0;border-radius:5px;z-index:-1}.city-pin:after{content:'';position:absolute;left:50%;top:50%;height:var(--length);border-left:1px solid #fff;transform-origin:top;transform:rotate(var(--angle));z-index:-2;pointer-events:none}
+.city-overview .labels{visibility:hidden}.hide-labels .city-pin,.isolating .city-pin,.opening .city-pin,.opening #fly-speed{display:none}
+@media(min-width:761px) and (min-height:511px){
+ .landmark-select{height:36px;display:flex;background:#fafaf5ef;border-radius:9px;gap:8px;padding:0 6px 0 11px;box-sizing:border-box;width:225px}
+ .landmark-select span{color:#34564b;line-height:36px;display:block}
+ #landmark-view{min-width:0;flex:1;border:none;padding:4px;width:177px}
+ #nav-mode{height:36px;padding:0 11px}.studio-controls{top:196px}
+ .map-tools{align-items:center} .place-card{top:103px}
+}
+@media(pointer:fine) and (min-width:761px){#flight-pad{display:none}}
+@media(pointer:coarse){#lock-option{display:none}.flight-pad:not([hidden]){bottom:145px}}
+@media(max-width:760px),(max-height:510px) and (pointer:coarse){
+ #fly-speed:not([hidden]){display:block;bottom:calc(var(--base) + 150px);left:var(--edge);font-size:11px}
+ .flight-pad:not([hidden]){bottom:calc(var(--base) + 94px)}
+ body:has(.place-card:not([hidden])) :is(#flight-pad,#fly-speed),body:has(.studio-controls details[open]) #fly-speed{visibility:hidden}
+ .place-actions button{padding:4px 7px}.place-card{max-height:45dvh}
+}
+</style>
+
+<style>
+.neighborhood-results[hidden]{display:none!important}
+body:has(.results:not([hidden]),.listpanel) #place-card{visibility:hidden}
+body:has(.results:not([hidden]),.listpanel) .app{z-index:30}
+body:has(.results:not([hidden]),.listpanel) .city-pin{visibility:hidden}
+.neighborhood-results{z-index:37}
+@media(min-width:761px) and (min-height:511px){
+ .app .results{top:80px;left:auto;right:22px;width:min(430px,51vw);z-index:40}
+}
+.neighborhood-results .resrow{width:100%;padding:12px 16px;color:#23453c;text-align:left}
+html[data-theme=night] .neighborhood-results .resrow{color:#e1ebe8}
+@media(min-width:761px) and (min-height:511px) {
+ .identity{background:linear-gradient(90deg,#fffef3d9,transparent);border-radius:10px;padding-left:6px;text-shadow:0 1px 2px #ffffff88}
+ html[data-theme=night] .identity{background:linear-gradient(90deg,#152b3ada,transparent);text-shadow:none}
+}
+</style>
+
+<style>
+.map-tools:has(#wx-menu:not([hidden])){z-index:80}
+#wx{position:relative}#wx-button,#light-cycle{width:78px;padding-inline:5px;white-space:nowrap}
+#wx-menu{position:absolute;top:calc(100% + 7px);left:0;min-width:150px;z-index:99;max-height:calc(100dvh - 165px);overflow:auto;padding:6px;background:#fffef6f7;color:#234c43;border:1px solid #667c7333;box-shadow:0 9px 28px #1323312b;border-radius:14px;backdrop-filter:blur(16px)}
+#wx-menu[hidden]{display:none}
+#wx-menu button,#wx-menu label{box-sizing:border-box;display:flex;width:100%;justify-content:space-between;align-items:center;min-height:37px;background:transparent;color:inherit;border:0;padding:7px 12px;font:500 13px 'Microsoft YaHei',sans-serif;cursor:pointer}
+#wx-menu button[aria-checked=true]{background:#246052;color:#fff}
+#wx-menu button[aria-checked=true]:after{content:'✓'}
+#wx-menu button:hover:not([aria-checked=true]){background:#769e922b}
+#wx-menu label{margin-top:4px;border-top:1px solid #87989055;min-height:40px}
+#wx-sound{margin:0;appearance:none;width:31px;height:18px;border-radius:10px;background:#82938c98;cursor:pointer}
+#wx-sound:before{content:'';display:block;margin:3px;width:12px;height:12px;background:white;border-radius:9px;transition:transform .16s}
+#wx-sound:checked{background:#348c74}#wx-sound:checked:before{transform:translateX(13px)}
+html[data-theme=night] #wx-menu{background:#1c343af7;color:#e3f2ef}
+@media(max-width:760px),(max-height:510px) and (pointer:coarse){
+ #wx-menu{right:0;left:auto;max-height:calc(100dvh - var(--top) - 66px)}
+ #wx-button{width:76px}#light-cycle{width:62px}
+ .map-tools{gap:4px}#labels-switch{padding-inline:8px}
+}
+@media(max-width:362px){.identity h1{font-size:16px}#replay-opening{left:calc(var(--edge) + 69px);width:31px}.map-tools{gap:2px}#labels-switch{padding-inline:4px}}
+@media(max-height:510px) and (pointer:coarse){.topbar{right:calc(var(--edge) + 205px)}}
+@media(max-height:510px){
+  #wx-menu{max-height:calc(100dvh - 72px)}
+  #wx-menu button,#wx-menu label{min-height:34px}
+}
+@media(max-height:510px) and (pointer:fine) and (min-width:761px){
+  .map-tools{top:9px;right:10px;left:auto}.topbar{left:60px;right:230px;width:auto;top:9px}
+  #replay-opening{left:10px;top:9px}.studio-controls{top:125px}.landmark-select{top:77px}
+  #wx-menu{left:auto;right:0}
 }
 </style>

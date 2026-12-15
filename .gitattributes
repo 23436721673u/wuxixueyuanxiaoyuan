@@ -1,0 +1,2 @@
+# Keep the exact bytes of the self-contained download on Windows and GitHub Pages.
+/dist/wuxi-university-sandbox.html -text

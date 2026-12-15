@@ -4,7 +4,8 @@
   "private": true,
   "license": "AGPL-3.0-only",
   "scripts": {
-    "build": "node scripts/build.cjs"
+    "build": "node scripts/build.cjs",
+    "build:surroundings": "node scripts/build.cjs --surroundings"
   },
   "engines": {
     "node": ">=20"

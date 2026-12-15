@@ -1,5 +1,5 @@
 // Called after the source map has created its buildings and OrbitControls.
-function detailCampus({scene, buildings, gardens, renderer, sun, fill, water, ground, terrain, roads, boundary, lake, tracks, planTrees, surface}) {
+function detailCampus({scene, buildings, gardens, renderer, sun, fill, water, ground, terrain, roads, boundary, lake, tracks, planTrees}) {
   const groups = new Map();
   const materials = {};
   const facadeRanges = {};
@@ -17,17 +17,12 @@ function detailCampus({scene, buildings, gardens, renderer, sun, fill, water, gr
     pavement:'#c6beaa', lawn:'#73964e', asphalt:'#464e51', curb:'#b5b3a8',walk:'#b5aea1',lane:'#e7e1cb', roof:'#667782', lamp:'#fbdb9d',
     metal:'#b0b8b6', shadow:'#48585c', flashing:'#b3aba0', skylight:'#7a9caa', stone:'#d5b9a7', ceramic:'#a55b3e', turfStripe:'#589057', pier:'#e4dece', reveal:'#373e40'
   };
-  const groundImage=new Image();
-  const groundMap=new pr(groundImage);
-  groundMap.colorSpace=Bn;
-  groundImage.onload=()=>{groundMap.needsUpdate=true;};
-  groundImage.src='data:image/jpeg;base64,'+surface;
   const pos=ground.geometry.attributes.position, texcoords=[];
   for(let i=0;i<pos.count;i++){
     texcoords.push(((pos.getX(i)-75.9)/1.62+310)/650,1-((pos.getZ(i)-210.7)/1.60+432)/650);
   }
   ground.geometry.setAttribute('uv',new Ui(new Float32Array(texcoords),2));
-  ground.material.map=groundMap;ground.material.needsUpdate=true;
+  ground.material.needsUpdate=true;
   const nightWater={value:0};
   water.onBeforeCompile=shader=>{
     shader.uniforms.nightWater=nightWater;
@@ -70,7 +65,7 @@ function detailCampus({scene, buildings, gardens, renderer, sun, fill, water, gr
         if(building.cat==='teach'){const zone=building.c[1]>110?'north':building.c[0]>76?'east':'west';if(mat==='glass')mat=zone+'Glass';if(mat==='fin')mat=zone+'Fin';if(mat==='trim'&&zone!=='west')mat=zone+'Trim';}
         quad(mat,at(left,bottom,offset),at(right,bottom,offset),at(right,top,offset),at(left,top,offset));
       }
-      const bays=Math.max(1,Math.floor(length/(building.cat==='dorm'?3.7:5.2)));
+      const bays=Math.max(1,Math.floor(length/(building.cat==='dorm'?3.7:4.8)));
       const teaching=building.cat==='teach'||building.cat==='admin';
       for(let floor=0;floor<floors;floor++){
         const step=height/floors,level=step*floor;
@@ -78,12 +73,27 @@ function detailCampus({scene, buildings, gardens, renderer, sun, fill, water, gr
           panel('trim',0,1,level,level+step*.37,.58);
           panel('glass',0,1,level+step*.37,level+step*.91,.51);
           panel('trim',0,1,level+step*.91,level+step,.58);
+          panel('reveal',0,1,level+step*.87,level+step*.91,.54);
+          const sill=level+step*.37;
+          quad('metal',at(0,sill,.48),at(1,sill,.48),at(1,sill,.85),at(0,sill,.85));
+          panel('metal',0,1,sill-.095,sill,.85);
+          const ledge=level+step*.94;
+          quad('trim',at(0,ledge,.54),at(1,ledge,.54),at(1,ledge,.98),at(0,ledge,.98));
+          panel('trim',0,1,ledge,ledge+.145,.98);
         }
         for(let bay=0;bay<bays;bay++){
           if(!teaching)panel((bay+i+floor*3)%5===0?'amber':'glass',(bay+.095)/bays,(bay+.905)/bays,level+step*.22,level+step*.83,.52);
           panel('metal',(bay+.48)/bays,(bay+.51)/bays,level+step*(teaching?.37:.22),level+step*(teaching?.91:.83),.59);
         }
         if(!teaching)panel('trim',0,1,level+step*.9,level+step*.99,.68);
+      }
+      if(teaching&&length>8){
+        for(let j=0;j<bays;j++){
+          const left=j/bays,right=left+.23/length;
+          panel('trim',left,right,.3,height,.84);
+          quad('metal',at(right,.3,.52),at(right,height,.52),at(right,height,.84),at(right,.3,.84));
+        }
+        panel('shadow',0,1,.1,.66,.61);
       }
       panel('trim',0,1,height,height+.65,.55);
       quad('trim',at(0,height+.65,.55),at(1,height+.65,.55),at(1,height+.65,-.65),at(0,height+.65,-.65));
@@ -172,7 +182,7 @@ function detailCampus({scene, buildings, gardens, renderer, sun, fill, water, gr
   function tree(x,y,size) {
     const u=(x-75.9)/1.62+310,v=(-y-210.7)/1.60+432;
     if((u>450&&u<526&&v>170&&v<253)||(u>80&&u<127&&v>509&&v<564))return;
-    (scene.userData.campusPlantings ||= []).push({x,z:-y,size,type:random()<.78?0:random()<.58?1:4});
+    (scene.userData.campusPlantings ||= []).push({x,z:-y,size,type:random()<.90?0:random()<.46?1:4});
   }
   function pathLight(x,y) {
     const z=-y;
@@ -195,17 +205,6 @@ function detailCampus({scene, buildings, gardens, renderer, sun, fill, water, gr
     const [x,y]=planPoint(point);
     if(inside(x,y,boundary)&&!inside(x,y,lake)&&!tracks.some(t=>inside(x,y,t))&&!buildings.some(b=>inside(x,y,b.pts)))tree(x,y,.83+random()*1.12);
   }
-  // South-facing inscription on the granite wall.
-  const [gateX,gateY]=planPoint([310,557]),gateZ=-gateY;
-  box('pavement',gateX,.24,gateZ,19,.32,5.2);
-  box('shadow',gateX,.56,gateZ,16.6,.38,2.5);
-  box('stone',gateX,.94,gateZ,16,2.1,2.0);
-  const plaque=document.createElement('canvas');plaque.width=768;plaque.height=128;
-  const ink=plaque.getContext('2d');ink.font='bold 96px KaiTi, STKaiti, serif';ink.textAlign='center';ink.fillStyle='#e4bf63';
-  ink.fillText('無 錫 學 院',384,99);
-  const lettering=new pr(plaque);lettering.colorSpace=Bn;lettering.needsUpdate=true;
-  const inscription=new da(new bo(9.2,1.45),new Co({map:lettering,transparent:true,depthWrite:false}));
-  inscription.position.set(gateX,1.85,gateZ+1.02);scene.add(inscription);
   function avenue(points,width,plant) {
     const route=points.map(planPoint);
     for(let i=1;i<route.length;i++){
@@ -287,7 +286,7 @@ function detailCampus({scene, buildings, gardens, renderer, sun, fill, water, gr
   const sky=scene.children.find(x=>x.isHemisphereLight);
   const button=document.querySelector('#light-cycle');
   function setNight(night){
-    scene.background.set(night?'#1b2d46':'#e4e9e4');terrain.material.color.set(night?'#202e3b':'#a2aa9c');
+    scene.background.set(night?'#1b2d46':'#e4e9e4');terrain.material.color.set(night?'#364450':'#ffffff');
     ground.material.color.set(night?'#829593':'#ffffff');water.color.set(night?'#43697d':'#76afae');nightWater.value=night?1:0;
     sun.color.set(night?'#acc9ff':'#fff1d6');sun.intensity=night?.66:2.25;fill.intensity=night?.18:.55;sky.intensity=night?.38:1.35;
     for(const [key,color,intensity] of [['glass','#b8cbd2',.12],['amber','#ffc078',1.3],['lamp','#ffbd69',3]]) {

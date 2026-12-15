@@ -1,4 +1,4 @@
-import {raisedName} from './raised-lettering.js';
+export {buildGates} from './campus-gates.js';
 import * as T from 'three';
 import network from '../data/campus-roads.json';
 export const gates=network.gates;
@@ -86,51 +86,4 @@ export function streetDistrict(roads,detail,{box,cylinder,materials},scene){
     }
   }
   return network;
-}
-export function buildGates(detail,roads,scene,{box,cylinder,materials}){
-  const solids=scene.userData.campusSolids||=[];
-  function label(text,w,h,x,y,z,a,vertical=false){
-    const c=document.createElement('canvas');c.width=vertical?128:768;c.height=vertical?512:128;
-    const ctx=c.getContext('2d');ctx.textAlign='center';ctx.textBaseline='middle';
-    ctx.font='bold '+(vertical?92:103)+'px KaiTi,serif';ctx.fillStyle=vertical?'#554b3c':'#d6ad4d';ctx.shadowColor='#594520';ctx.shadowOffsetX=2;ctx.shadowOffsetY=2;
-    if(vertical)Array.from(text).forEach((ch,i)=>ctx.fillText(ch,64,64+128*i));else ctx.fillText(text,c.width/2,c.height/2);
-    const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;
-    const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({map:tex,transparent:true,alphaTest:.24,side:T.DoubleSide,roughness:.38,metalness:.26}));m.rotation.y=a;m.position.set(x,y,z);detail.add(m);
-  }
-  for(const [id,[gx,gz]] of Object.entries(gates)){
-    const west=id==='westgate',north=id==='northgate',angle=west?-1.39:north?-2.4:1.32;
-    const coord=(x,z)=>[gx+Math.cos(angle)*x+Math.sin(angle)*z,gz-Math.sin(angle)*x+Math.cos(angle)*z];
-    const block=(mat,x,y,z,w,h,d,collide=false,group=detail)=>{
-      const [px,pz]=coord(x,z);box(group,mat,px,y,pz,w,h,d,angle);
-      if(collide)solids.push({poly:[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>coord(x+u*w/2,z+v*d/2)),base:y-h/2,top:y+h/2});
-    };
-    block('asphalt',0,.40,0,west?34:22,.08,22,false,roads);
-    for(let i=-6;i<=6;i++)block('white',i*.9,.465,8,.47,.04,3.5,false,roads);
-    if(west){
-      for(const x of [-15,-6,6,15]){
-        block('limestone',x,2.25,0,2.6,4.5,2.4,true);
-        // Masonry around nine actual openings.
-        for(let j=0;j<4;j++)block('limestone',x-1.2+j*.8,5.44,0,.22,1.9,2.4,true);
-        for(let j=0;j<4;j++)block('limestone',x,4.55+j*.58,0,2.6,.24,2.4,true);
-      }
-      block('ivory',0,7.35,0,33.4,2.05,2.65,true);let [x,z]=coord(0,1.34);raisedName(detail,'無錫學院',x,7.3,z+.015,angle,9.5);
-      block('white',6,2.8,1.25,.87,3.5,.14);[x,z]=coord(6,1.34);label('无锡学院',.78,3.12,x,2.8,z,angle,true);
-    }else if(north){
-      for(const x of [-9,9])block('limestone',x,3,0,1.25,6,2,true);
-      block('ivory',0,5.9,0,20,1.42,2.7,true);
-      for(let i=0;i<10;i++)block('ceramic',-8+i*.36,3.5,0,.16,4.1,1.3,true);
-      const [x,z]=coord(2,1.37);raisedName(detail,'无锡学院 · 北门',x,5.91,z,angle,9);
-    }else{
-      block('granite',0,.52,7,11.6,.65,17,false,roads);
-      for(const side of [-1,1]){block('steel',side*5.7,1.62,7,.12,.18,17);for(let n=0;n<6;n++)block('steel',side*5.7,1.15,n*3.1,.13,.95,.13,true);}
-      (scene.userData.walkSurfaces||=[]).push({a:coord(0,-1.5),b:coord(0,15.5),width:11.6,height:.85});
-    }
-    const bx=west?18:12;
-    block('limestone',bx,1.7,-2,4.3,3.4,4.2,true);block('glass',bx,2.02,.13,3.6,1.24,.12);
-    block('ivory',bx,3.54,-2,5.15,.34,4.9);block('steel',-3.5,1.02,-3,.47,1.3,.5,true);
-    block('white',-2,1.54,-3,3.4,.18,.19);
-    for(let j=0;j<4;j++)block('ceramic',-3.2+j*.72,1.54,-2.89,.32,.16,.04);
-    for(const side of [-1,1]){block('limestone',side*(bx-2),.61,5,3.8,.5,1.6);block('privet',side*(bx-2),1.01,5,3.4,.52,1.25);}
-    for(let j=0;j<14;j++)block(j%2?'gold':'steel',-5+j*.77,.47,10,.76,.08,.39,false,roads);
-  }
 }

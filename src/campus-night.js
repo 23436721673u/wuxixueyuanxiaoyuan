@@ -51,23 +51,28 @@ function smoothNight(renderer,scene,camera){
 export function nightPipeline(renderer,scene,camera){
   renderer.toneMapping=T.ACESFilmicToneMapping;renderer.outputColorSpace=T.SRGBColorSpace;
   renderer.shadowMap.type=T.PCFSoftShadowMap;
-  const composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
-  const bloom=new UnrealBloomPass(new T.Vector2(320,200),.60,.60,.90);
-  bloom.bloomTintColors.forEach((v,i)=>v.setScalar([.77,.54,.36,.23,.16][i]));
-  composer.addPass(bloom);
-  const zoom=new ShaderPass({
-    uniforms:{tDiffuse:{value:null},amount:{value:0}},
-    vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader:'varying vec2 vUv;uniform sampler2D tDiffuse; uniform float amount;void main(){vec2 d=(vUv-.5)*amount;gl_FragColor=texture2D(tDiffuse,vUv)*.5+texture2D(tDiffuse,vUv-d*.5)*.3+texture2D(tDiffuse,vUv-d)*.2;}'
-  });
-  composer.addPass(zoom);composer.addPass(new OutputPass());
+  let composer,bloom,zoom;
+  function prepareFullQuality(){
+    composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
+    bloom=new UnrealBloomPass(new T.Vector2(320,200),.60,.60,.90);
+    bloom.bloomTintColors.forEach((v,i)=>v.setScalar([.77,.54,.36,.23,.16][i]));
+    composer.addPass(bloom);
+    zoom=new ShaderPass({
+      uniforms:{tDiffuse:{value:null},amount:{value:0}},
+      vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      fragmentShader:'varying vec2 vUv;uniform sampler2D tDiffuse; uniform float amount;void main(){vec2 d=(vUv-.5)*amount;gl_FragColor=texture2D(tDiffuse,vUv)*.5+texture2D(tDiffuse,vUv-d*.5)*.3+texture2D(tDiffuse,vUv-d)*.2;}'
+    });
+    composer.addPass(zoom);composer.addPass(new OutputPass());
+  }
   const smooth=smoothNight(renderer,scene,camera);
   let width=0,height=0;
   return (theme,blur=0,full=false)=>{
-    zoom.enabled=blur>.00015;zoom.uniforms.amount.value=blur;
+
     if(theme!=='night'){renderer.render(scene,camera);return;}
     const w=renderer.domElement.width,h=renderer.domElement.height;
     if(!full)return smooth(w,h,blur);
+    if(!composer)prepareFullQuality();
+    zoom.enabled=blur>.00015;zoom.uniforms.amount.value=blur;
     if(w!==width||h!==height){
       width=w;height=h;composer.setPixelRatio(1);composer.setSize(w,h);
       bloom.setSize(Math.max(32,Math.round(w*.5)),Math.max(32,Math.round(h*.5)));
@@ -84,14 +89,15 @@ export function roomLights(material,night,style='rooms',seed=0){
   const previous=material.onBeforeCompile.bind(material),key=material.customProgramCacheKey();
   material.onBeforeCompile=(s,r)=>{
     previous(s,r);s.uniforms.campusNightLevel=night;s.uniforms.roomClock=roomClock;
+    s.uniforms.roomOffset={value:new T.Vector2(seed+.31,seed*1.7+.1)};
     s.vertexShader='varying vec3 nightWorld;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nnightWorld=(modelMatrix*vec4(position,1.)).xyz;');
     const panel=style==='mapped';
     const main=style==='landmark',warm=style==='dorm'||main;
-    s.fragmentShader='uniform float campusNightLevel,roomClock; varying vec3 nightWorld;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>',`
+    s.fragmentShader='uniform vec2 roomOffset; uniform float campusNightLevel,roomClock; varying vec3 nightWorld;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>',`
       #include <emissivemap_fragment>
       if(campusNightLevel>0.001){
         vec2 coord=vec2((nightWorld.x+nightWorld.z*.93)/${main?'2.65':'3.85'},nightWorld.y/3.4);
-        vec2 cell=floor(coord)+vec2(${(seed+.31).toFixed(2)},${(seed*1.7+.1).toFixed(2)});
+        vec2 cell=floor(coord)+roomOffset;
         vec3 v=fract(vec3(cell.xyx)*vec3(.1031,.1030,.0973));
         v+=dot(v,v.yzx+33.33);vec3 rng=fract((v.xxy+v.yzz)*v.zyx);
         float lit=step(.40,rng.x);
@@ -104,7 +110,7 @@ export function roomLights(material,night,style='rooms',seed=0){
         totalEmissiveRadiance=mix(totalEmissiveRadiance,col*power*lit*frame*shade,campusNightLevel);
         diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.43+vec3(.008,.014,.025),campusNightLevel);
       }`);
-  };material.customProgramCacheKey=()=>key+'night-'+style+seed;material.needsUpdate=true;
+  };material.customProgramCacheKey=()=>key+'night-'+style;material.needsUpdate=true;
 }
 
 export function nightScenery(scene){
@@ -115,7 +121,7 @@ export function nightScenery(scene){
     positions.push(1700*k*Math.cos(a),1700*h,1700*k*Math.sin(a));sizes.push(.8+1.2*rnd()**3);phases.push(rnd()*6.28);
   }
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(positions,3));g.setAttribute('diameter',new T.Float32BufferAttribute(sizes,1));g.setAttribute('phase',new T.Float32BufferAttribute(phases,1));
-  const stars=new T.Points(g,new T.ShaderMaterial({uniforms:{clock:{value:0}},transparent:true,depthWrite:false,depthTest:false,
+  const stars=new T.Points(g,new T.ShaderMaterial({uniforms:{clock:{value:0}},transparent:true,depthWrite:false,depthTest:true,
     vertexShader:'attribute float diameter,phase;uniform float clock;varying float lum;void main(){lum=(.64+.13*sin(clock*.48+phase))*smoothstep(60.,520.,position.y);gl_PointSize=diameter;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
     fragmentShader:'varying float lum;void main(){float a=1.-smoothstep(.08,.5,length(gl_PointCoord-.5));gl_FragColor=vec4(.63,.76,1.,lum*a);}' }));
   stars.name='薄暮星空';stars.frustumCulled=false;stars.renderOrder=-9998;stars.userData.runtimeOnly=true;scene.add(stars);

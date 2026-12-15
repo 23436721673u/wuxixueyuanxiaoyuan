@@ -12,6 +12,7 @@ export function collisionWorld(buildings,extras){
   }
   function contact(p){
     for(const b of grid.get(key(p.x,p.z))||[]){
+      if(b.city&&!b.city.visible)continue;
       if(p.y>b.top+radius||p.y<(b.base||0)-radius)continue;
       let inside=false,dist=Infinity,qx,qz,nx,nz;
       for(let i=0,j=b.poly.length-1;i<b.poly.length;j=i++){

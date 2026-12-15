@@ -1,3 +1,4 @@
+import {skyLookup} from './daylight.js';
 import * as T from 'three';
 
 // Model-space detail stays anchored while the camera orbits. The same function is
@@ -69,20 +70,33 @@ export function lightPools(scene,points){
 }
 
 
-export function campusSky(mesh){
+export function campusSky(mesh,texture){
   const m=mesh.material;
-  m.fragmentShader=noise+'\n'+m.fragmentShader.replace('if(skyNight>.5){', `
-    if(skyNight<.5 && dir.y>.012){
-      vec2 uv=dir.xz/(dir.y+.14)*1.18+vec2(7.4,2.9);
-      float n=.56*campusNoise(uv)+.28*campusNoise(uv*2.15)+.12*campusNoise(uv*4.6)+.04*campusNoise(uv*9.5);
-      float mask=smoothstep(.46,.73,n)*smoothstep(.012,.17,dir.y);
-      vec3 vapor=mix(vec3(.88,.92,.92),mix(vec3(.42,.29,.34),vec3(1.15,.61,.34),pow(towards,2.)),skyDusk);
-      col=mix(col,vapor,mask*(.64+.22*skyDusk));
+  // The sky vertex shader already writes depth one. Draw only the uncovered pixels.
+  mesh.renderOrder=10000;mesh.userData.sky=true;mesh.userData.runtimeOnly=true;
+  m.depthTest=true;m.depthFunc=T.LessEqualDepth;
+  m.uniforms.summerSky={value:texture};
+  m.uniforms.cityHorizon={value:new T.Color()};
+  m.fragmentShader='uniform vec3 cityHorizon;\n'+skyLookup+noise+'\n'+m.fragmentShader.replace('if(skyNight>.5){', `
+    if(skyNight<.5){
+      vec3 viewRay=normalize(vec3(dir.x,max(.0,dir.y)*1.32+.03,dir.z));
+      vec3 photo=panorama(viewRay);
+      vec3 air=vec3(.52,.68,.81);
+      photo=mix(air,photo,smoothstep(.012,.134,dir.y));
+      float clearBlue=clamp((photo.b-photo.r)*4.,0.,1.);
+      photo*=mix(vec3(1.12,1.11,1.08),vec3(.31,.62,1.),clearBlue);
+      photo=mix(photo,photo*photo*1.35,.28);
+      photo=mix(vec3(.53,.68,.78),photo,smoothstep(-.02,.085,dir.y));
+      col=mix(photo,col*.59+photo*vec3(.62,.33,.28),skyDusk);
+      col+=vec3(2.8,2.16,1.55)*pow(towards,800.);
     }
     if(skyNight>.5){`).replace('col=mix(vec3(.006,.013,.038),horizonTint,haze);',`
       float cloud=campusNoise(dir.xz/(h+.22)*2.6)*.65+campusNoise(dir.xz/(h+.22)*6.9)*.35;
       horizonTint=mix(vec3(.010,.021,.055),vec3(.017,.028,.068),inland);
       col=mix(vec3(.0018,.0038,.013),horizonTint,haze);
       col+=vec3(.006,.010,.022)*smoothstep(.37,.81,cloud)*smoothstep(.01,.12,h);
+    `).replace('#include <colorspace_fragment>',`
+      #include <colorspace_fragment>
+      if(skyNight<.5)gl_FragColor.rgb=mix(cityHorizon,gl_FragColor.rgb,smoothstep(-.045,.056,dir.y));
     `);
 }
